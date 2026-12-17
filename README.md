@@ -1,17 +1,16 @@
 # Portfolio apps
 
-Four mobile-first web apps built to show that I can **design and build** a product end to end:
-shopping, flights, jobs and food delivery. Each one is a small, complete product with fake data and a
+Three mobile-first web apps built to show that I can **design and build** a product end to end:
+food delivery, flights and dog walking. Each one is a small, complete product with fake data and a
 public demo, not a mock-up.
 
-They share one design system (`packages/ui`), so the four apps look and behave like a family.
+They share one design system (`packages/ui`), so the three apps look and behave like a family.
 
 | App | Status | What it shows |
 |---|---|---|
 | [**Nosh**](apps/food) — food delivery | Done | Discovery with filters and live result counts, restaurant menu, cart, checkout, order tracking, search |
 | [**Skylark**](apps/flight) — flights | Done | Search (one way or round trip), results with Best / Cheapest / Fastest, filters in the URL with live counts, itinerary, fare choice, passengers, booking, trips |
-| Shopping | Planned | — |
-| Jobs | Planned | — |
+| Trotto — dog walking and sitting | Planned | For owners and sitters |
 
 **Live demos:** [Nosh](https://portfolio-apps-beige.vercel.app) · [Skylark](https://skylark-flights.vercel.app)
 **Design case studies:** [Nosh](apps/food/CASE_STUDY.md) · [Skylark](apps/flight/CASE_STUDY.md)
