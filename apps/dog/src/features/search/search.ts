@@ -91,3 +91,14 @@ export function closestTimes(search: Search, size: Size, now: number) {
     slot ? [{ day: slot.day, time: slot.time, count: slot.count }] : [],
   );
 }
+
+/** La ricerca che corrisponde a una passeggiata già prenotata, per proporre altri sitter. */
+export function searchFor(startMs: number, minutes: number): Search {
+  const d = new Date(startMs);
+  return {
+    day: dayKey(d),
+    time: `${String(d.getHours()).padStart(2, "0")}:${String(d.getMinutes()).padStart(2, "0")}`,
+    minutes: LENGTHS.find((m) => m === minutes) ?? 30,
+    sort: "rating",
+  };
+}

@@ -1,3 +1,5 @@
+import { progressOf, type Run } from "@/features/walk/run";
+
 const HOUR = 3_600_000;
 /** Nella demo il sitter risponde dopo pochi secondi. */
 export const REPLY_MS = 6_000;
@@ -11,9 +13,13 @@ export type Booking = {
   meet: boolean;
   createdAt: number;
   cancelled?: { feeCents: number };
+  /** Il sitter ha rinunciato. */
+  droppedAt?: number;
+  run?: Run;
+  rating?: number;
 };
 
-export type Status = "pending" | "confirmed" | "declined" | "cancelled" | "done";
+export type Status = "pending" | "confirmed" | "live" | "declined" | "dropped" | "cancelled" | "done";
 
 export function priceOf(rateCents: number, minutes: number) {
   const walk = Math.round((rateCents * minutes) / 30);
@@ -35,12 +41,14 @@ export const replyBy = (createdAt: number, startMs: number) =>
 /** Lo stato si ricava dall'ora: niente timer da tenere vivi e sopravvive al ricaricamento. */
 export function statusOf(booking: Booking, declines: boolean, now: number): Status {
   if (booking.cancelled) return "cancelled";
+  if (booking.droppedAt) return "dropped";
+  if (booking.run) return progressOf(booking.run, booking.minutes, now).endedAt ? "done" : "live";
   if (now - booking.createdAt < REPLY_MS) return "pending";
   if (declines) return "declined";
   return now > booking.startMs + booking.minutes * 60_000 ? "done" : "confirmed";
 }
 
-export const isActive = (status: Status) => status === "pending" || status === "confirmed";
+export const isActive = (status: Status) => status === "pending" || status === "confirmed" || status === "live";
 
 /** Lo stesso cane non può avere due passeggiate insieme. */
 export function overlapsActive(

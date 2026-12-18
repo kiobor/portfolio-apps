@@ -178,11 +178,186 @@ it("no longer offers to cancel a walk that has started", () => {
   confirmedWalk("2026-12-18", "08:45");
   renderAt("/walks/w1/cancel");
   expect(title("Marta said yes")).toBeInTheDocument();
-  expect(screen.getByText("The walk has started.")).toBeInTheDocument();
+  expect(screen.getByText(/can no longer be cancelled/)).toBeInTheDocument();
   expect(screen.queryByRole("link", { name: "Cancel this walk" })).not.toBeInTheDocument();
 });
 
 it("shows long distances in kilometres", () => {
   renderAt(`/search?${TUESDAY}`);
   expect(screen.getByText(/1\.1 km/)).toBeInTheDocument();
+});
+
+const wait = (seconds: number) => act(() => vi.advanceTimersByTime(seconds * 1000));
+
+it("plays a walk for the owner, ending with a report to rate", async () => {
+  confirmedWalk("2026-12-22", "12:30");
+  const user = renderAt("/walks/w1");
+  await user.click(screen.getByRole("button", { name: "Demo: play the walk now" }));
+  expect(title("Biscuit is out")).toHaveFocus();
+
+  wait(30);
+  expect(screen.getByText(/15 of 30 min/)).toBeInTheDocument();
+  expect(screen.getByRole("status")).toHaveTextContent("Water");
+
+  wait(40);
+  expect(title("Walk done")).toBeInTheDocument();
+  expect(screen.getByText(/30 min · 2\.1 km/)).toBeInTheDocument();
+  await user.click(screen.getByLabelText("5 stars"));
+  expect(screen.getByText("Thanks for rating.")).toBeInTheDocument();
+  expect(useStore.getState().bookings[0]?.rating).toBe(5);
+});
+
+it("offers help while the dog is out", async () => {
+  confirmedWalk("2026-12-22", "12:30");
+  const user = renderAt("/walks/w1");
+  await user.click(screen.getByRole("button", { name: "Demo: play the walk now" }));
+  await user.click(screen.getByRole("link", { name: "Something wrong?" }));
+  expect(title("Need help now?")).toBeInTheDocument();
+  await user.click(screen.getByRole("button", { name: "Call Marta" }));
+  expect(screen.getByRole("status")).toHaveTextContent("nothing is dialled");
+});
+
+it("lets the sitter run a walk and send the report the owner reads", async () => {
+  confirmedWalk("2026-12-22", "12:30");
+  const user = renderAt("/sitter");
+  await user.click(screen.getByRole("link", { name: /Biscuit/ }));
+
+  await user.click(screen.getByRole("button", { name: "Start walk" }));
+  expect(screen.getByRole("alert")).toHaveTextContent("Tick the three checks first.");
+  for (const check of ["Lead and harness checked", "Poo bags", "Water bottle"]) {
+    await user.click(screen.getByLabelText(check));
+  }
+  await user.click(screen.getByRole("button", { name: "Start walk" }));
+  expect(title("Walking Biscuit")).toHaveFocus();
+
+  await user.click(screen.getByRole("button", { name: "Photo" }));
+  expect(screen.getByRole("status")).toHaveTextContent("Photo added at");
+  await user.click(screen.getByRole("button", { name: "Undo" }));
+  await user.click(screen.getByRole("button", { name: "Pee" }));
+  await user.click(screen.getByRole("button", { name: "Water" }));
+  await user.click(screen.getByRole("button", { name: "Undo" }));
+  expect(useStore.getState().bookings[0]?.run?.events.map((e) => e.kind)).toEqual(["pickup", "pee"]);
+  await user.click(screen.getByRole("button", { name: "End walk" }));
+
+  expect(title("How did it go?")).toBeInTheDocument();
+  await user.type(screen.getByLabelText("Note for Sam"), "Calm all the way.");
+  await user.click(screen.getByRole("button", { name: "Send report" }));
+  expect(title("Report sent")).toBeInTheDocument();
+
+  await user.click(screen.getByRole("link", { name: "See it as Sam" }));
+  expect(title("Walk done")).toBeInTheDocument();
+  expect(screen.getByText(/Calm all the way\./)).toBeInTheDocument();
+});
+
+it("tells the owner the report is still being written", () => {
+  confirmedWalk("2026-12-22", "12:30");
+  useStore.getState().startWalk("w1");
+  useStore.getState().endWalk("w1");
+  renderAt("/walks/w1");
+  expect(screen.getByText("Marta is writing the report.")).toBeInTheDocument();
+});
+
+it("does not start a second walk while one is running", async () => {
+  confirmedWalk("2026-12-22", "12:30");
+  const [first] = useStore.getState().bookings;
+  useStore.setState({ bookings: [first!, { ...first!, id: "w2", startMs: startOf("2026-12-23", "12:30") }] });
+  useStore.getState().startWalk("w1");
+  renderAt("/sitter/walks/w2");
+  expect(screen.getByText("Another walk is in progress.")).toBeInTheDocument();
+  expect(screen.queryByRole("button", { name: "Start walk" })).not.toBeInTheDocument();
+});
+
+it("offers a replacement when the sitter gives up, and asks them", async () => {
+  confirmedWalk("2026-12-22", "12:30");
+  const user = renderAt("/sitter/walks/w1/cancel");
+  await user.click(screen.getByRole("button", { name: "Give up this walk" }));
+  expect(screen.getByRole("alert")).toHaveTextContent("Choose a reason.");
+  await user.click(screen.getByLabelText("I'm ill"));
+  await user.click(screen.getByRole("button", { name: "Give up this walk" }));
+  expect(title("You gave up this walk")).toBeInTheDocument();
+
+  await user.click(screen.getByRole("link", { name: "See it as Sam" }));
+  expect(title("Marta can't make it")).toBeInTheDocument();
+  expect(screen.getByText("Leo B. is free at the same time")).toBeInTheDocument();
+  expect(screen.getByText("€12.65, €1.15 less than before")).toBeInTheDocument();
+  await user.click(screen.getByRole("button", { name: "Ask Leo" }));
+  expect(title("Request sent")).toBeInTheDocument();
+  expect(useStore.getState().bookings.map((b) => b.sitterId)).toEqual(["leo", "marta"]);
+});
+
+it("lets the owner drop a walk the sitter gave up", async () => {
+  confirmedWalk("2026-12-22", "12:30");
+  useStore.getState().drop("w1");
+  const user = renderAt("/walks/w1");
+  await user.click(screen.getByRole("button", { name: "Drop this walk" }));
+  expect(title("Walk cancelled")).toBeInTheDocument();
+  expect(screen.getByText("You pay nothing.")).toBeInTheDocument();
+});
+
+it("shows the sitter the address only after accepting a request", async () => {
+  const user = renderAt("/sitter");
+  await user.click(screen.getByRole("link", { name: /Rex/ }));
+  expect(title("Rex wants a walk")).toBeInTheDocument();
+  expect(screen.getByText("€18.00")).toBeInTheDocument();
+  expect(screen.queryByText(/Via Verdi/)).not.toBeInTheDocument();
+
+  await user.click(screen.getByRole("button", { name: "Accept" }));
+  expect(title("Walk accepted")).toHaveFocus();
+  expect(screen.getByText(/Via Verdi/)).toBeInTheDocument();
+});
+
+it("lets the sitter decline a request", async () => {
+  const user = renderAt("/sitter/requests/rex");
+  await user.click(screen.getByRole("button", { name: "Decline" }));
+  expect(title("Request declined")).toBeInTheDocument();
+  await user.click(screen.getByRole("link", { name: "Back to today" }));
+  expect(screen.queryByRole("link", { name: /Rex/ })).not.toBeInTheDocument();
+});
+
+it("puts the walk in progress first on the home screen", () => {
+  confirmedWalk("2026-12-23", "12:30");
+  const [first] = useStore.getState().bookings;
+  useStore.setState({ bookings: [first!, { ...first!, id: "w2", startMs: startOf("2026-12-22", "12:30") }] });
+  useStore.getState().startWalk("w1");
+  renderAt("/");
+  expect(screen.getByText("Marta R. · In progress")).toBeInTheDocument();
+});
+
+it("keeps a walk the sitter gave up on the home screen until it is replaced", async () => {
+  confirmedWalk("2026-12-22", "12:30");
+  useStore.getState().drop("w1");
+  const user = renderAt("/");
+  expect(screen.getByText("Marta R. · Sitter cancelled")).toBeInTheDocument();
+  await user.click(screen.getByRole("link", { name: "View walk" }));
+  await user.click(screen.getByRole("button", { name: "Ask Leo" }));
+  await user.click(screen.getByRole("button", { name: "Home" }));
+  expect(screen.getByText(/^Leo B\. ·/)).toBeInTheDocument();
+  expect(screen.queryByText(/Sitter cancelled/)).not.toBeInTheDocument();
+});
+
+it("says it is too late to replace a walk whose time has passed", () => {
+  confirmedWalk("2026-12-18", "08:00");
+  useStore.getState().drop("w1");
+  renderAt("/walks/w1");
+  expect(screen.getByText("It is too late to find another sitter for that time.")).toBeInTheDocument();
+});
+
+it("lets the sitter resume a walk ended by mistake", async () => {
+  confirmedWalk("2026-12-22", "12:30");
+  useStore.getState().startWalk("w1");
+  const user = renderAt("/sitter/walks/w1");
+  await user.click(screen.getByRole("button", { name: "End walk" }));
+  await user.click(screen.getByRole("button", { name: "Not finished? Resume the walk" }));
+  expect(title("Walking Biscuit")).toBeInTheDocument();
+  expect(useStore.getState().bookings[0]?.run?.events.map((e) => e.kind)).toEqual(["pickup"]);
+});
+
+it("dates the report on the day walked and books the same sitter again", () => {
+  confirmedWalk("2026-12-22", "12:30");
+  useStore.getState().startWalk("w1");
+  useStore.getState().endWalk("w1");
+  useStore.getState().sendReport("w1", "");
+  renderAt("/walks/w1");
+  expect(screen.getByText(/18 Dec · 1 min/)).toBeInTheDocument();
+  expect(screen.getByRole("link", { name: "Book Marta again" })).toHaveAttribute("href", "/sitters/marta");
 });

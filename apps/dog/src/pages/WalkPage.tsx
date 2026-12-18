@@ -1,40 +1,30 @@
-import { useEffect, useRef } from "react";
 import { useDocumentTitle } from "@portfolio/ui";
 import { Link, useParams } from "react-router-dom";
 import { Message, button, card, textLink } from "@/components/ui";
 import { cancelFee, freeUntil, lateFee, replyBy, type Status } from "@/features/booking/booking";
-import { freeSitters, isBookable, toQuery, type Search } from "@/features/search/search";
+import { freeSitters, isBookable, searchFor, toQuery } from "@/features/search/search";
 import { useStore } from "@/features/store";
-import { useWalks } from "@/features/walks";
-import { firstName, money, timeLabel, when } from "@/lib/format";
+import { useWalks, type Walk } from "@/features/walks";
+import { Dropped, Live, Report } from "@/features/walk/OwnerViews";
+import { EVENT_LABEL } from "@/features/walk/run";
+import { useFocusOnChange } from "@/components/useFocusOnChange";
+import { firstName, money, when } from "@/lib/format";
 
-type Walk = ReturnType<typeof useWalks>["walks"][number];
-
-function headlineFor(status: Status, first: string) {
+function headlineFor(status: Status, first: string, dog: string) {
   return {
     pending: "Request sent",
     confirmed: `${first} said yes`,
+    live: `${dog} is out`,
+    dropped: `${first} can't make it`,
     declined: `${first} didn't take this one`,
     cancelled: "Walk cancelled",
     done: "Walk done",
   }[status];
 }
 
-/** La stessa ricerca della prenotazione, per proporre altri sitter o un altro orario. */
-function searchFor(walk: Walk): Search {
-  const d = new Date(walk.startMs);
-  const two = (n: number) => String(n).padStart(2, "0");
-  return {
-    day: `${d.getFullYear()}-${two(d.getMonth() + 1)}-${two(d.getDate())}`,
-    time: timeLabel(walk.startMs),
-    minutes: walk.minutes === 45 || walk.minutes === 60 ? walk.minutes : 30,
-    sort: "rating",
-  };
-}
-
 function Declined({ walk, now }: { walk: Walk; now: number }) {
   const size = useStore((s) => s.dog.size);
-  const search = searchFor(walk);
+  const search = searchFor(walk.startMs, walk.minutes);
   const others = isBookable(walk.startMs, now)
     ? freeSitters(search, size).filter((s) => s.id !== walk.sitterId)
     : [];
@@ -62,20 +52,15 @@ function Declined({ walk, now }: { walk: Walk; now: number }) {
 export function WalkPage() {
   const { id } = useParams();
   const { walks, now } = useWalks();
-  const { dog, cancel } = useStore();
+  const { dog, cancel, startWalk } = useStore();
   const walk = walks.find((w) => w.id === id);
-  const heading = useRef<HTMLHeadingElement>(null);
-  const previous = useRef(walk?.status);
+  const heading = useFocusOnChange(walk?.status);
   const first = walk ? firstName(walk.sitter.name) : "";
-  const headline = walk ? headlineFor(walk.status, first) : "Walk not found";
+  const headline = walk ? headlineFor(walk.status, first, dog.name) : "Walk not found";
   useDocumentTitle(`${headline} — Trotto`);
 
-  // Cambiando stato il pulsante che aveva il focus può sparire: lo riportiamo sul titolo.
-  useEffect(() => {
-    if (previous.current === walk?.status) return;
-    previous.current = walk?.status;
-    if (document.activeElement === document.body) heading.current?.focus();
-  }, [walk?.status]);
+  const latest = walk?.status === "live" ? walk.progress?.events.at(-1) : undefined;
+  const busy = walks.some((w) => w.status === "live");
 
   if (!walk) return <Message title="Walk not found" to="/walks" action="See your walks" />;
 
@@ -84,10 +69,12 @@ export function WalkPage() {
       <h1 ref={heading} tabIndex={-1} className="text-3xl">
         {headline}
       </h1>
-      {/* Sempre presente, così il cambio di stato viene annunciato. */}
+      {/* Sempre presente, così cambi di stato e nuovi eventi vengono annunciati. */}
       <p role="status" className="sr-only">
-        {headline}
+        {latest ? EVENT_LABEL[latest.kind] : headline}
       </p>
+      {/* La chiave evita che un pulsante dello stato precedente diventi, col focus, un altro comando. */}
+      <div key={walk.status} className="flex flex-col gap-3">
 
       {walk.status === "pending" && (
         <>
@@ -119,7 +106,7 @@ export function WalkPage() {
           </div>
           <p className="text-sm">{first} can now see how to get in.</p>
           {now >= walk.startMs ? (
-            <p className="text-sm">The walk has started.</p>
+            <p className="text-sm">The walk time has come, so it can no longer be cancelled.</p>
           ) : (
             <>
               <p className="text-sm">
@@ -135,6 +122,23 @@ export function WalkPage() {
         </>
       )}
 
+      {walk.status === "confirmed" && (
+        <>
+          {busy ? (
+            <p className="text-sm">Another walk is in progress.</p>
+          ) : (
+            <button type="button" onClick={() => startWalk(walk.id, true)} className={button(true)}>
+              Demo: play the walk now
+            </button>
+          )}
+          <Link to={`/sitter/walks/${walk.id}`} className={`${textLink} self-start`}>
+            Demo: walk it as the sitter
+          </Link>
+        </>
+      )}
+
+      {walk.status === "live" && <Live walk={walk} />}
+      {walk.status === "dropped" && <Dropped walk={walk} now={now} />}
       {walk.status === "declined" && <Declined walk={walk} now={now} />}
 
       {walk.status === "cancelled" && (
@@ -150,7 +154,9 @@ export function WalkPage() {
         </>
       )}
 
-      {walk.status === "done" && (
+      {walk.status === "done" && walk.progress && <Report walk={walk} />}
+
+      {walk.status === "done" && !walk.progress && (
         <>
           <p>
             {when(walk.startMs)} · {walk.minutes} min with {walk.sitter.name}.
@@ -160,6 +166,7 @@ export function WalkPage() {
           </Link>
         </>
       )}
+      </div>
     </div>
   );
 }

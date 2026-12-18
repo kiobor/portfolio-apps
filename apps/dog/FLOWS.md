@@ -73,3 +73,15 @@ A visible "Owner / Sitter" switch moves between the two sides; a walk is simulat
   than that, this is said before the request is sent. A started walk cannot be cancelled.
 - The demo dog is already filled in, so there is no first-visit step.
 - One sitter (Ines) always declines, so that path can be seen. The screen says so.
+
+## Decisions made while building the live walk and the sitter side (2026-12-18)
+
+- The sitter side plays whichever sitter was booked; there are no accounts.
+- A walk can be run two ways: by hand from the sitter side, or replayed in a minute from the owner side.
+- The owner's requests are still answered automatically. The sitter side has its own sample request (Rex) to
+  try accepting and declining; the address is shown only after accepting.
+- One walk can be in progress at a time. A walk ended by mistake can be resumed until the report is sent.
+- A walk the sitter gives up stays on the owner's home until it is replaced, dropped or its time passes. Only
+  a free sitter who does not always decline is proposed.
+- Calls are not real: the help screen says what would be dialled.
+- The route and the photos are drawings.

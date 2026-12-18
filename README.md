@@ -10,7 +10,7 @@ They share one design system (`packages/ui`), so the three apps look and behave 
 |---|---|---|
 | [**Nosh**](apps/food) — food delivery | Done | Discovery with filters and live result counts, restaurant menu, cart, checkout, order tracking, search |
 | [**Skylark**](apps/flight) — flights | Done | Search (one way or round trip), results with Best / Cheapest / Fastest, filters in the URL with live counts, itinerary, fare choice, passengers, booking, trips |
-| [**Trotto**](apps/dog) — dog walking | In progress | Owner side books and cancels a walk; live walk and sitter side still to come |
+| [**Trotto**](apps/dog) — dog walking | In progress | Owner and sitter sides work, live walk included; screen reader test, phone test and online demo still to do |
 
 **Live demos:** [Nosh](https://portfolio-apps-beige.vercel.app) · [Skylark](https://skylark-flights.vercel.app)
 **Design case studies:** [Nosh](apps/food/CASE_STUDY.md) · [Skylark](apps/flight/CASE_STUDY.md)
