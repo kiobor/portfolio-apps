@@ -63,3 +63,13 @@ A visible "Owner / Sitter" switch moves between the two sides; a walk is simulat
 - The app uses `packages/ui`, like Nosh and Skylark.
 - Payment is simulated and happens after the walk; only a late cancellation is charged before that.
 - The sitter side has one home screen (Today), with no tab bar.
+
+## Decisions made while building the owner flow (2026-12-18)
+
+- No maximum-price filter and no dog-size switch, unlike the wireframes: sorting by price covers the first,
+  and sitters who do not take the dog's size are simply not listed.
+- A walk needs two hours' notice. The sitter has 24 hours to reply, and never later than two hours before.
+- Free cancellation ends 24 hours before the walk; after that it costs half the total. For a walk closer
+  than that, this is said before the request is sent. A started walk cannot be cancelled.
+- The demo dog is already filled in, so there is no first-visit step.
+- One sitter (Ines) always declines, so that path can be seen. The screen says so.
