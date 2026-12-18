@@ -10,7 +10,7 @@ They share one design system (`packages/ui`), so the three apps look and behave 
 |---|---|---|
 | [**Nosh**](apps/food) — food delivery | Done | Discovery with filters and live result counts, restaurant menu, cart, checkout, order tracking, search |
 | [**Skylark**](apps/flight) — flights | Done | Search (one way or round trip), results with Best / Cheapest / Fastest, filters in the URL with live counts, itinerary, fare choice, passengers, booking, trips |
-| Trotto — dog walking and sitting | Planned | For owners and sitters |
+| [**Trotto**](apps/dog) — dog walking | In progress | Two sides, owner and sitter; so far only their home screens |
 
 **Live demos:** [Nosh](https://portfolio-apps-beige.vercel.app) · [Skylark](https://skylark-flights.vercel.app)
 **Design case studies:** [Nosh](apps/food/CASE_STUDY.md) · [Skylark](apps/flight/CASE_STUDY.md)
@@ -24,7 +24,7 @@ pnpm install
 pnpm dev
 ```
 
-Then open http://localhost:5173 (or `pnpm dev:flight` for Skylark). On a desktop screen the app appears
+Then open http://localhost:5173 (or `pnpm dev:flight` for Skylark, `pnpm dev:dog` for Trotto). On a desktop screen the app appears
 inside a phone frame; on a phone it fills the screen.
 
 | Command | What it does |

@@ -8,6 +8,7 @@
   "scripts": {
     "dev": "pnpm --filter food dev",
     "dev:flight": "pnpm --filter flight dev",
+    "dev:dog": "pnpm --filter dog dev",
     "build": "pnpm -r build",
     "test": "pnpm -r test",
     "lint": "pnpm -r lint",

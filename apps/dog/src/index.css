@@ -1,0 +1,33 @@
+@import "tailwindcss";
+@import "@portfolio/ui/tokens.css";
+
+/* Tailwind v4 non scansiona i package del workspace da solo. */
+@source "../../../packages/ui/src";
+
+@theme {
+  --font-display: "Fraunces", ui-serif, Georgia, serif;
+}
+
+/* Direzione "Guinzaglio": si ridefiniscono i token, non i componenti. L'accento è quello del ruolo. */
+:root {
+  --color-cream: #fff8f2;
+  --color-tile: #f7ebe1;
+  --color-line: #e8d8cc;
+  --color-ink: #2b1d24;
+  --color-muted: #6e5a63;
+  --color-forest: #6b2a5b;
+  --color-forest-soft: #f4e5ef;
+}
+
+[data-role="sitter"] {
+  --color-forest: #9a3412;
+  --color-forest-soft: #fbe9df;
+}
+
+@layer base {
+  h1,
+  h2 {
+    font-family: var(--font-display);
+    font-style: italic;
+  }
+}
