@@ -61,3 +61,5 @@ A visible "Owner / Sitter" switch moves between the two sides; a walk is simulat
 
 - Walks only in the first version. Sitting at home needs date ranges, overnight pricing and another report, so it would be a second booking model.
 - The app uses `packages/ui`, like Nosh and Skylark.
+- Payment is simulated and happens after the walk; only a late cancellation is charged before that.
+- The sitter side has one home screen (Today), with no tab bar.
