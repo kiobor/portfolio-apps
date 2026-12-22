@@ -13,7 +13,7 @@ They share one design system (`packages/ui`), so the three apps look and behave 
 | [**Trotto**](apps/dog) — dog walking | In progress | Owner and sitter sides work, live walk included; screen reader test, phone test and online demo still to do |
 
 **Live demos:** [Nosh](https://portfolio-apps-beige.vercel.app) · [Skylark](https://skylark-flights.vercel.app)
-**Design case studies:** [Nosh](apps/food/CASE_STUDY.md) · [Skylark](apps/flight/CASE_STUDY.md)
+**Design case studies:** [Nosh](apps/food/CASE_STUDY.md) · [Skylark](apps/flight/CASE_STUDY.md) · [Trotto](apps/dog/CASE_STUDY.md)
 
 ## Run it
 
