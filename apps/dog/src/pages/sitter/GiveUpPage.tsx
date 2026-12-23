@@ -3,7 +3,7 @@ import { useDocumentTitle } from "@portfolio/ui";
 import { Link, Navigate, useNavigate, useParams } from "react-router-dom";
 import { Message, button, card } from "@/components/ui";
 import { useStore } from "@/features/store";
-import { useWalks } from "@/features/walks";
+import { useSitterWalks } from "@/features/walks";
 import { when } from "@/lib/format";
 
 const REASONS = ["I'm ill", "Something urgent", "Other"];
@@ -11,8 +11,8 @@ const REASONS = ["I'm ill", "Something urgent", "Other"];
 export function GiveUpPage() {
   useDocumentTitle("Can't make it? — Trotto");
   const { id } = useParams();
-  const { walks } = useWalks();
-  const { dog, drop } = useStore();
+  const { walks } = useSitterWalks();
+  const drop = useStore((s) => s.drop);
   const navigate = useNavigate();
   const [reason, setReason] = useState("");
   const [error, setError] = useState(false);
@@ -37,7 +37,7 @@ export function GiveUpPage() {
     <form noValidate onSubmit={give} className="flex flex-col gap-3">
       <h1 className="text-3xl">Can't make it?</h1>
       <p>
-        {dog.name}, {when(walk.startMs)}
+        {walk.dog.name}, {when(walk.startMs)}
       </p>
       <fieldset aria-describedby={error ? "reason-error" : undefined}>
         <legend className="mb-1 font-display text-lg italic">Why?</legend>
@@ -63,7 +63,7 @@ export function GiveUpPage() {
           Choose a reason.
         </p>
       )}
-      <p className={`${card} text-sm`}>Sam is told now and offered another sitter.</p>
+      <p className={`${card} text-sm`}>{walk.owner} is told now and offered another sitter.</p>
       <Link to={`/sitter/walks/${walk.id}`} className={button(true)}>
         Keep the walk
       </Link>

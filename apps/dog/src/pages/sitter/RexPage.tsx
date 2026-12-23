@@ -4,14 +4,15 @@ import { button, card, textLink } from "@/components/ui";
 import { useFocusOnChange } from "@/components/useFocusOnChange";
 import { rex, rexReplyBy, rexStart } from "@/data/walks";
 import { priceOf } from "@/features/booking/booking";
-import { useStore } from "@/features/store";
+import { useStore, warningsOf } from "@/features/store";
 import { money, when } from "@/lib/format";
 
-const TITLE = { new: `${rex.name} wants a walk`, accepted: "Walk accepted", declined: "Request declined" };
+const TITLE = { new: `${rex.dog.name} wants a walk`, accepted: "Walk accepted", declined: "Request declined" };
 
 export function RexPage() {
   const now = useNow(true, 30_000);
-  const { rex: answer, answerRex } = useStore();
+  const { rexWalk, rexDeclined, answerRex } = useStore();
+  const answer = rexWalk ? "accepted" : rexDeclined ? "declined" : "new";
   const heading = useFocusOnChange(answer);
   const price = priceOf(rex.rateCents, rex.minutes);
   useDocumentTitle(`${TITLE[answer]} — Trotto`);
@@ -28,12 +29,12 @@ export function RexPage() {
         {answer !== "declined" && (
           <>
             <p>
-              {when(rexStart(now))} · {rex.minutes} min
+              {when(rexWalk?.startMs ?? rexStart(now))} · {rex.minutes} min
             </p>
             <div className={`${card} text-sm`}>
-              <h2 className="text-lg">{rex.size}</h2>
+              <h2 className="text-lg">Large dog</h2>
               <ul className="list-inside list-disc">
-                {rex.warnings.map((warning) => (
+                {warningsOf(rex.dog).map((warning) => (
                   <li key={warning}>{warning}</li>
                 ))}
               </ul>
@@ -62,10 +63,15 @@ export function RexPage() {
           </>
         )}
         {answer === "accepted" && (
-          <div className={`${card} text-sm`}>
-            <p>{rex.address}</p>
-            <p>{rex.entry}</p>
-          </div>
+          <>
+            <div className={`${card} text-sm`}>
+              <h2 className="text-lg">How to get in</h2>
+              <p>{rex.dog.entry}</p>
+            </div>
+            <Link to="/sitter/walks/rex" className={button(true)}>
+              Go to the walk
+            </Link>
+          </>
         )}
         {answer === "declined" && <p>The owner is told. Nothing else to do.</p>}
       </div>

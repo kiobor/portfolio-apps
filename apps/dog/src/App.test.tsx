@@ -306,6 +306,24 @@ it("shows the sitter the address only after accepting a request", async () => {
   expect(screen.getByText(/Via Verdi/)).toBeInTheDocument();
 });
 
+it("lets the sitter run an accepted request to the report, away from the owner's walks", async () => {
+  const user = renderAt("/sitter/requests/rex");
+  await user.click(screen.getByRole("button", { name: "Accept" }));
+  await user.click(screen.getByRole("link", { name: "Back to today" }));
+  await user.click(screen.getByRole("link", { name: /Rex/ }));
+  for (const box of screen.getAllByRole("checkbox")) await user.click(box);
+  await user.click(screen.getByRole("button", { name: "Start walk" }));
+  expect(title("Walking Rex")).toHaveFocus();
+  await user.click(screen.getByRole("button", { name: "Water" }));
+  await user.click(screen.getByRole("button", { name: "End walk" }));
+  await user.type(screen.getByLabelText("Note for Paul"), "All good");
+  await user.click(screen.getByRole("button", { name: "Send report" }));
+  expect(screen.getByText("Paul can see it now.")).toBeInTheDocument();
+  expect(screen.queryByRole("link", { name: /Sam/ })).not.toBeInTheDocument();
+  expect(useStore.getState().rexWalk?.run?.events.map((e) => e.kind)).toEqual(["pickup", "water", "home"]);
+  expect(useStore.getState().bookings).toEqual([]);
+});
+
 it("lets the sitter decline a request", async () => {
   const user = renderAt("/sitter/requests/rex");
   await user.click(screen.getByRole("button", { name: "Decline" }));

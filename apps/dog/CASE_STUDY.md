@@ -87,7 +87,7 @@ an unknown sort order) falls back to safe defaults and never crashes.
 
 ## What the tests cover
 
-- **Unit and component tests: 46.** The logic that carries the rules is pure and tested on its own: price
+- **Unit and component tests: 47.** The logic that carries the rules is pure and tested on its own: price
   and fee, the free-cancellation deadline, the reply deadline, the status of a booking at a given moment,
   the overlap of two walks, which sitters are free, the closest free times, the progress of a walk.
   Component tests walk both sides from the first screen to the report.
@@ -125,7 +125,7 @@ an unknown sort order) falls back to safe defaults and never crashes.
 - The demo clock is not the real one: a sitter answers in six seconds and a walk is replayed in a minute,
   so the live parts can be seen. A real walk would last 30 to 60 minutes.
 - The owner's requests are answered by the demo, not by a person. The sitter's own sample request (Rex) is
-  the only one the sitter can accept or decline.
+  the only one the sitter can accept or decline; once accepted, it can be walked and reported like any other.
 - Payment is simulated and happens after the walk; only a late cancellation is charged before. There is no
   refund flow for a sitter cancelling, because nothing was charged yet.
 - Walks only; no recurring walks, no groups, no tips.

@@ -89,6 +89,16 @@ test("sitter accepts or declines the sample request", async ({ page }) => {
   await check(page);
   await page.goto("/sitter");
   await check(page);
+  await page.getByRole("link", { name: /Rex/ }).click();
+  await expect(heading(page, /^Rex/)).toBeVisible();
+  await check(page);
+  for (const box of await page.getByRole("checkbox").all()) await box.check();
+  await page.getByRole("button", { name: "Start walk" }).click();
+  await expect(heading(page, "Walking Rex")).toBeFocused();
+  await page.getByRole("button", { name: "Pee" }).click();
+  await page.reload();
+  await expect(page.getByRole("button", { name: "End walk" })).toBeVisible();
+  await check(page);
   await page.evaluate(() => localStorage.clear());
   await page.goto("/sitter/requests/rex");
   await page.getByRole("button", { name: "Decline" }).click();

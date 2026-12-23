@@ -3,8 +3,8 @@ import { useDocumentTitle } from "@portfolio/ui";
 import { Link, useParams } from "react-router-dom";
 import { Message, button, card, textLink } from "@/components/ui";
 import { useFocusOnChange } from "@/components/useFocusOnChange";
-import { useStore } from "@/features/store";
-import { useWalks, type Walk } from "@/features/walks";
+import { useStore, warningsOf } from "@/features/store";
+import { OWNER, useSitterWalks, type SitterWalk } from "@/features/walks";
 import { EVENT_LABEL, type EventKind } from "@/features/walk/run";
 import { Photos, Timeline } from "@/features/walk/WalkViews";
 import { dayLabel, firstName, timeLabel } from "@/lib/format";
@@ -14,7 +14,7 @@ const LOG: EventKind[] = ["pee", "poo", "water", "photo"];
 
 type Phase = "before" | "live" | "report" | "sent" | "dropped" | "replay" | "nothing";
 
-function phaseOf(walk: Walk | undefined): Phase {
+function phaseOf(walk: SitterWalk | undefined): Phase {
   if (walk?.status === "dropped") return "dropped";
   if (walk?.status === "confirmed") return "before";
   if (walk?.status === "live") return walk.progress!.simulated ? "replay" : "live";
@@ -22,18 +22,13 @@ function phaseOf(walk: Walk | undefined): Phase {
   return "nothing";
 }
 
-function Before({ walk, busy }: { walk: Walk; busy: boolean }) {
-  const dog = useStore((s) => s.dog);
+function Before({ walk, busy }: { walk: SitterWalk; busy: boolean }) {
+  const { dog } = walk;
   const startWalk = useStore((s) => s.startWalk);
   const [ticked, setTicked] = useState<boolean[]>(CHECKS.map(() => false));
   const [error, setError] = useState(false);
   const boxes = useRef<(HTMLInputElement | null)[]>([]);
-  const warnings = [
-    dog.pulls && "Pulls on the lead",
-    dog.reacts && "Reacts to other dogs",
-    dog.medicine && "Takes medicine",
-    dog.notes,
-  ].filter(Boolean);
+  const warnings = warningsOf(dog);
 
   function start() {
     const missing = ticked.indexOf(false);
@@ -59,7 +54,7 @@ function Before({ walk, busy }: { walk: Walk; busy: boolean }) {
           <h2 className="text-lg">Good to know</h2>
           <ul className="list-inside list-disc">
             {warnings.map((warning) => (
-              <li key={String(warning)}>{warning}</li>
+              <li key={warning}>{warning}</li>
             ))}
           </ul>
         </div>
@@ -106,7 +101,7 @@ function Before({ walk, busy }: { walk: Walk; busy: boolean }) {
   );
 }
 
-function Logging({ walk }: { walk: Walk }) {
+function Logging({ walk }: { walk: SitterWalk }) {
   const { logEvent, undoEvent, endWalk } = useStore();
   const status = useRef<HTMLParagraphElement>(null);
   const { elapsed, events } = walk.progress!;
@@ -152,14 +147,16 @@ function Logging({ walk }: { walk: Walk }) {
       <button type="button" onClick={() => endWalk(walk.id)} className={button(true)}>
         End walk
       </button>
-      <Link to={`/walks/${walk.id}`} className={`${textLink} self-start`}>
-        Demo: see what Sam sees
-      </Link>
+      {walk.owner === OWNER && (
+        <Link to={`/walks/${walk.id}`} className={`${textLink} self-start`}>
+          Demo: see what {OWNER} sees
+        </Link>
+      )}
     </>
   );
 }
 
-function ReportForm({ walk, busy }: { walk: Walk; busy: boolean }) {
+function ReportForm({ walk, busy }: { walk: SitterWalk; busy: boolean }) {
   const { sendReport, resumeWalk } = useStore();
   const [note, setNote] = useState("");
   const { elapsed, events } = walk.progress!;
@@ -179,7 +176,7 @@ function ReportForm({ walk, busy }: { walk: Walk; busy: boolean }) {
       </p>
       {photos.length > 0 && <Photos events={photos} />}
       <label className="flex flex-col gap-1 text-[13px] text-muted">
-        Note for Sam
+        Note for {walk.owner}
         <textarea
           value={note}
           onChange={(e) => setNote(e.target.value)}
@@ -200,20 +197,33 @@ function ReportForm({ walk, busy }: { walk: Walk; busy: boolean }) {
   );
 }
 
+/** Il lato proprietario della demo è solo quello di Sam. */
+function SeeAsOwner({ walk }: { walk: SitterWalk }) {
+  return walk.owner === OWNER ? (
+    <Link to={`/walks/${walk.id}`} className={button()}>
+      See it as {OWNER}
+    </Link>
+  ) : (
+    <Link to="/sitter" className={button()}>
+      See your walks
+    </Link>
+  );
+}
+
 export function SitterWalkPage() {
   const { id } = useParams();
-  const { walks } = useWalks();
-  const dog = useStore((s) => s.dog);
+  const { walks } = useSitterWalks();
   const walk = walks.find((w) => w.id === id);
   const phase = phaseOf(walk);
+  const dog = walk?.dog.name;
   const heading = useFocusOnChange(phase);
   const title = {
-    before: walk ? `${dog.name} · ${timeLabel(walk.startMs)}` : "",
-    live: `Walking ${dog.name}`,
+    before: walk ? `${dog} · ${timeLabel(walk.startMs)}` : "",
+    live: `Walking ${dog}`,
     report: "How did it go?",
     sent: "Report sent",
     dropped: "You gave up this walk",
-    replay: `${dog.name} is out`,
+    replay: `${dog} is out`,
     nothing: "Nothing to do here",
   }[phase];
   useDocumentTitle(`${title} — Trotto`);
@@ -234,26 +244,20 @@ export function SitterWalkPage() {
         {phase === "report" && <ReportForm walk={walk} busy={walks.some((w) => w.status === "live")} />}
         {phase === "sent" && (
           <>
-            <p>Sam can see it now.</p>
-            <Link to={`/walks/${walk.id}`} className={button()}>
-              See it as Sam
-            </Link>
+            <p>{walk.owner} can see it now.</p>
+            <SeeAsOwner walk={walk} />
           </>
         )}
         {phase === "dropped" && (
           <>
-            <p>Sam is told and offered another sitter.</p>
-            <Link to={`/walks/${walk.id}`} className={button()}>
-              See it as Sam
-            </Link>
+            <p>{walk.owner} is told and offered another sitter.</p>
+            <SeeAsOwner walk={walk} />
           </>
         )}
         {phase === "replay" && (
           <>
             <p>This walk is being replayed for the demo.</p>
-            <Link to={`/walks/${walk.id}`} className={button()}>
-              See it as Sam
-            </Link>
+            <SeeAsOwner walk={walk} />
           </>
         )}
         {phase === "nothing" && <p>This walk is not waiting for you.</p>}

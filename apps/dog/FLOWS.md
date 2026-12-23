@@ -80,6 +80,8 @@ A visible "Owner / Sitter" switch moves between the two sides; a walk is simulat
 - A walk can be run two ways: by hand from the sitter side, or replayed in a minute from the owner side.
 - The owner's requests are still answered automatically. The sitter side has its own sample request (Rex) to
   try accepting and declining; the address is shown only after accepting.
+- Once accepted, Rex is a walk like the others: checklist, log, report, or giving it up. It belongs to another
+  owner (Paul), so it never shows on Sam's side. Added on 2026-12-23, after a phone test found a dead end there.
 - One walk can be in progress at a time. A walk ended by mistake can be resumed until the report is sent.
 - A walk the sitter gives up stays on the owner's home until it is replaced, dropped or its time passes. Only
   a free sitter who does not always decline is proposed.

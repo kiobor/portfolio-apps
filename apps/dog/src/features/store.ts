@@ -2,7 +2,8 @@ import { create } from "zustand";
 import { createJSONStorage, persist } from "zustand/middleware";
 import { safeStorage } from "@portfolio/ui";
 import type { Size } from "@/data/sitters";
-import type { Booking } from "@/features/booking/booking";
+import { rex, rexStart } from "@/data/walks";
+import { REPLY_MS, priceOf, type Booking } from "@/features/booking/booking";
 import type { EventKind, Run } from "@/features/walk/run";
 
 export type Dog = {
@@ -15,6 +16,15 @@ export type Dog = {
   entry: string;
   vet: string;
 };
+
+/** Quello che il sitter deve sapere prima di uscire. */
+export const warningsOf = (dog: Dog) =>
+  [
+    dog.pulls && "Pulls on the lead",
+    dog.reacts && "Reacts to other dogs",
+    dog.medicine && "Takes medicine",
+    dog.notes,
+  ].filter((warning): warning is string => !!warning);
 
 const demoDog: Dog = {
   name: "Biscuit",
@@ -34,8 +44,9 @@ type State = {
   saveDog: (dog: Dog) => void;
   book: (input: Omit<Booking, "id" | "createdAt" | "cancelled">) => Booking;
   cancel: (id: string, feeCents: number) => void;
-  /** La risposta del sitter alla richiesta dimostrativa di Rex. */
-  rex: "new" | "accepted" | "declined";
+  /** La passeggiata di Rex, dopo il sì del sitter. Fuori da `bookings`, che sono quelle di Sam. */
+  rexWalk: Booking | null;
+  rexDeclined: boolean;
   answerRex: (answer: "accepted" | "declined") => void;
   /** Il sitter rinuncia. */
   drop: (id: string) => void;
@@ -54,9 +65,10 @@ export const useStore = create<State>()(
   persist(
     (set, get) => {
       const update = (id: string, change: (b: Booking) => Partial<Booking>) =>
-        set((state) => ({
-          bookings: state.bookings.map((b) => (b.id === id ? { ...b, ...change(b) } : b)),
-        }));
+        set((state) => {
+          const patch = (b: Booking) => (b.id === id ? { ...b, ...change(b) } : b);
+          return { bookings: state.bookings.map(patch), rexWalk: state.rexWalk && patch(state.rexWalk) };
+        });
       const updateRun = (id: string, change: (run: Run) => Partial<Run>) =>
         update(id, (b) => (b.run ? { run: { ...b.run, ...change(b.run) } } : {}));
 
@@ -73,8 +85,24 @@ export const useStore = create<State>()(
         return booking;
       },
       cancel: (id, feeCents) => update(id, () => ({ cancelled: { feeCents } })),
-      rex: "new",
-      answerRex: (rex) => set({ rex }),
+      rexWalk: null,
+      rexDeclined: false,
+      answerRex: (answer) => {
+        if (answer === "declined") return set({ rexDeclined: true });
+        const now = Date.now();
+        set({
+          rexWalk: {
+            id: "rex",
+            sitterId: rex.sitterId,
+            startMs: rexStart(now),
+            minutes: rex.minutes,
+            totalCents: priceOf(rex.rateCents, rex.minutes).total,
+            meet: false,
+            // Il sitter ha già risposto: la passeggiata nasce confermata.
+            createdAt: now - REPLY_MS,
+          },
+        });
+      },
       drop: (id) => update(id, () => ({ droppedAt: Date.now() })),
       startWalk: (id, simulated = false) => {
         const startedAt = Date.now();
@@ -93,7 +121,7 @@ export const useStore = create<State>()(
         updateRun(id, (run) => ({ endedAt: undefined, events: run.events.filter((e) => e.kind !== "home") })),
       sendReport: (id, note) => updateRun(id, () => ({ note, sentAt: Date.now() })),
       rate: (id, rating) => update(id, () => ({ rating })),
-      reset: () => set({ dog: demoDog, bookings: [], rex: "new" }),
+      reset: () => set({ dog: demoDog, bookings: [], rexWalk: null, rexDeclined: false }),
       };
     },
     { name: "trotto-demo", storage: createJSONStorage(() => safeStorage) },

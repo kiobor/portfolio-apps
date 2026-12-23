@@ -2,24 +2,23 @@ import { useState } from "react";
 import { useDocumentTitle } from "@portfolio/ui";
 import { Link, Navigate, useParams } from "react-router-dom";
 import { Message, button, card } from "@/components/ui";
-import { useStore } from "@/features/store";
-import { useWalks } from "@/features/walks";
+import { OWNER, useSitterWalks } from "@/features/walks";
 import { EVENT_LABEL } from "@/features/walk/run";
 import { firstName, timeLabel } from "@/lib/format";
 
 export function HelpPage({ side }: { side: "owner" | "sitter" }) {
   useDocumentTitle("Need help now? — Trotto");
   const { id } = useParams();
-  const { walks } = useWalks();
-  const dog = useStore((s) => s.dog);
+  const { walks } = useSitterWalks();
   const [called, setCalled] = useState("");
-  const walk = walks.find((w) => w.id === id);
+  const walk = walks.find((w) => w.id === id && (side === "sitter" || w.owner === OWNER));
   const back = side === "owner" ? `/walks/${id}` : `/sitter/walks/${id}`;
 
   if (!walk) return <Message title="Walk not found" to="/" action="Back to home" />;
   if (walk.status !== "live") return <Navigate to={back} replace />;
 
-  const person = side === "owner" ? firstName(walk.sitter.name) : "Sam";
+  const { dog } = walk;
+  const person = side === "owner" ? firstName(walk.sitter.name) : walk.owner;
   const vet = dog.vet.split(",")[0]!.trim();
   const last = walk.progress?.events.at(-1);
   const call = (who: string) => setCalled(`Demo: nothing is dialled. In a real app this would call ${who}.`);

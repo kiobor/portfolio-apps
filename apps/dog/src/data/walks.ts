@@ -1,11 +1,22 @@
+import type { Dog } from "@/features/store";
+
+const dog: Dog = {
+  name: "Rex",
+  size: "large",
+  pulls: false,
+  reacts: true,
+  medicine: true,
+  notes: "Medicine is due at 09:00",
+  entry: "Via Verdi 8, second floor. Ring 2A, the medicine is on the table",
+  vet: "Studio Isola, 02 0000 0000",
+};
+
 // Richiesta dimostrativa per il lato sitter. Persone, cane e indirizzo inventati.
 export const rex = {
-  name: "Rex",
-  size: "Large dog",
-  warnings: ["Reacts to other dogs", "Takes medicine at 09:00"],
+  dog,
+  owner: "Paul",
+  sitterId: "marta",
   area: "Isola, 800 m from you",
-  address: "Via Verdi 8, second floor",
-  entry: "Ring 2A, the medicine is on the table",
   minutes: 45,
   rateCents: 1200,
 };
